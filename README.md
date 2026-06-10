@@ -54,6 +54,7 @@ tests/
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/api/transfer-events` | Returns all transfer events |
+| `POST` | `/api/transfer-events/transfers` | Batch-insert transfer events with idempotency |
 | `GET` | `/api/docs` | Swagger UI (interactive API docs) |
 | `GET` | `/api/openapi.json` | OpenAPI 3.0 specification (JSON) |
 
@@ -82,6 +83,31 @@ Shared infrastructure stays at the top level:
 Request shape validation (required fields, positive integer IDs, trimming) lives at the HTTP boundary in Zod—not duplicated in services.
 
 To add a new domain, create `src/modules/<name>/` with the same shape and register it in `container.ts` and `routes/index.ts`.
+
+### Error Handling: Batch Insert (POST /api/transfer-events/transfers)
+
+The batch insert endpoint validates the **entire payload** at the HTTP boundary with Zod:
+
+- **Payload validation**: If the request body is missing `events`, has an empty array, exceeds 1000 items, or any event has invalid structure/types, the entire request is rejected with HTTP 400. No events are inserted.
+- **Partial accept (duplicates only)**: When all events pass validation, duplicates are handled idempotently — existing `event_id`s are skipped and counted, new ones are inserted.
+- **Response shape**:
+  ```json
+  {
+    "success": true,
+    "data": {
+      "inserted": 5,
+      "duplicates": 2
+    }
+  }
+  ```
+- **Status code**: HTTP 200 for all successful batch processing (including when all events are duplicates).
+- **Max batch size**: Limited to 1000 events per request. Exceeding this returns HTTP 400.
+- **Idempotency**: Events are deduplicated by `event_id` (primary key).
+  Existing events are never overwritten. Duplicates within the same request
+  are also detected (first wins).
+- **Concurrency safety**: SQLite's `INSERT OR IGNORE` semantics via
+  Drizzle's `onConflictDoNothing()`. SQLite serializes write operations,
+  preventing double-inserts from concurrent requests.
 
 ## Tech Stack
 

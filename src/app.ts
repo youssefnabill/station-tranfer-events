@@ -6,7 +6,7 @@ import { notFoundHandler } from './middleware/not-found';
 
 const app = express();
 
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 app.use('/api', routes);
 app.use(notFoundHandler);
 app.use(errorHandler);

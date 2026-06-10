@@ -9,4 +9,12 @@ export class TransferEventsController {
     const events = await this.service.getAll();
     sendSuccess(res, events);
   };
+
+  createTransfers = async (req: Request, res: Response): Promise<void> => {
+    const result = await this.service.createTransfers(req.body.events);
+    sendSuccess(res, {
+      inserted: result.inserted,
+      duplicates: result.duplicates,
+    });
+  };
 }
