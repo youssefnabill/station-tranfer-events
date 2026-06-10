@@ -1,0 +1,18 @@
+node_modules/
+dist/
+data/
+*.db
+*.sqlite
+.env
+
+# AI coding assistants
+.cursor/
+.omo/
+omo/
+.opencode/
+.claude/
+.codex/
+.aider*
+.continue/
+.windsurf/
+.codeium/

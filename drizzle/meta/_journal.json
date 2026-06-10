@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1781053405703,
+      "tag": "0000_lively_killmonger",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1781098843094,
+      "tag": "0001_puzzling_umar",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1781121213791,
+      "tag": "0002_chunky_grey_gargoyle",
+      "breakpoints": true
+    }
+  ]
+}

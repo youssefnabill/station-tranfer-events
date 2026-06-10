@@ -1,0 +1,117 @@
+# Station Transfare Events API
+
+A modular TypeScript Express API with feature-module architecture, SQLite via Drizzle ORM, and tooling managed through mise.
+
+## Prerequisites
+
+- [mise](https://mise.jdx.dev) installed on your system
+
+## Quick Start
+
+```bash
+mise install     # installs bun via mise
+bun install      # installs npm dependencies
+bash scripts/run.sh  # starts the server (creates DB if needed)
+```
+
+The server starts on `http://localhost:3000` by default. Set `PORT` in your environment to change this.
+
+## Available Scripts
+
+| Command | Action |
+|---|---|
+| `bun run dev` | Start with file watching (`bun --watch src/index.ts`) |
+| `bun run start` | Run production startup (`bash scripts/run.sh`) |
+| `bun run test` | Run tests (`vitest run`) |
+| `bun run typecheck` | Type-check without emitting (`tsc --noEmit`) |
+| `bun run db:generate` | Generate Drizzle migration from schema changes |
+| `bun run db:migrate` | Apply pending Drizzle migrations |
+
+## Project Structure
+
+```
+src/
+├── config/              Environment configuration
+├── database/            SQLite connection, schema, migrations
+├── middleware/          Express middleware (validation, errors)
+├── modules/
+│   └── transfer-events/ Transfer event module (routes, controllers/, services/, stores/)
+├── openapi/             OpenAPI document aggregation
+├── routes/              Mounts module routers and docs
+├── shared/
+│   └── types/           Cross-cutting types (ApiResponse, errors)
+├── utils/               Response helpers
+├── container.ts         Composition root (wires feature modules)
+├── app.ts               Express app setup
+└── index.ts             Server entry point
+
+tests/
+└── setup.ts
+```
+
+## API Endpoints
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/transfer-events` | Returns all transfer events |
+| `GET` | `/api/docs` | Swagger UI (interactive API docs) |
+| `GET` | `/api/openapi.json` | OpenAPI 3.0 specification (JSON) |
+
+## Architecture
+
+Each feature module is a vertical slice:
+
+```
+Routes → Controller → Service → Store → Database (Drizzle + SQLite)
+```
+
+Within a module (e.g. `modules/transfer-events/`):
+
+- **Routes / schema**: Zod schemas and `validate` middleware normalize HTTP input before controllers run
+- **Controller**: Maps HTTP requests/responses only; no database imports
+- **Service**: Business rules and orchestration; depends on store interfaces only
+- **Stores**: Persistence; implement a module-specific store interface (SQLite via Drizzle or in-memory Map)
+
+Shared infrastructure stays at the top level:
+
+- **`middleware/`**, **`utils/`**, **`database/`** — cross-cutting Express and persistence concerns
+- **`shared/types/`** — `ApiResponse`, `NotFoundError`, and other API-wide types
+- **`container.ts`** — composes feature modules via `createTransferEventsModule()` (and future modules)
+- **`routes/index.ts`** — mounts module routers only; no per-route dependency wiring
+
+Request shape validation (required fields, positive integer IDs, trimming) lives at the HTTP boundary in Zod—not duplicated in services.
+
+To add a new domain, create `src/modules/<name>/` with the same shape and register it in `container.ts` and `routes/index.ts`.
+
+## Tech Stack
+
+- **Runtime**: bun 1.3
+- **Framework**: Express 4.x
+- **Database**: SQLite via Drizzle ORM (`bun:sqlite` driver)
+- **Validation**: Zod 4.x
+- **Language**: TypeScript 5.x
+- **Testing**: vitest
+
+## Storage
+
+Set `STORE_DRIVER` to choose the transfer event store backend. To add a new backend, register a factory in [`src/modules/transfer-events/stores/transfer-event-store.factory.ts`](src/modules/transfer-events/stores/transfer-event-store.factory.ts).
+
+| Value | Behavior |
+|---|---|
+| `sqlite` (default) | Persistent SQLite file at `DB_PATH` via Drizzle ORM |
+| `memory` | Ephemeral in-process Map; data is lost on restart; no DB file or migrations |
+
+```bash
+STORE_DRIVER=memory bun run dev   # ephemeral, no DB file
+bun run dev                       # SQLite file at DB_PATH (default)
+```
+
+Note: tests set `DB_PATH=:memory:` which still uses the **sqlite** driver with an in-memory SQLite database via Drizzle. That is different from `STORE_DRIVER=memory`, which bypasses SQLite entirely.
+
+## Database
+
+Table definitions live in `src/database/tables/` and are composed in `src/database/schema.ts`. Migrations live in `drizzle/` and are applied programmatically on startup via `src/database/migrate.ts`.
+
+To reset the database, delete `./data/station_transfare.db` and restart the server.
+
+After changing the schema, run `bun run db:generate` to create a new migration, then restart the server to apply it.
