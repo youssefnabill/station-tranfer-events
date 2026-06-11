@@ -1,9 +1,10 @@
+import { getInMemoryTransferEventsStorage } from '../../../database/in-memory/transfer-events-storage';
 import type { CreateTransfersResult, TransferEvent } from '../transfer-events.types';
 import type { TransferEventInput } from '../transfers.schema';
 import type { TransferEventStore } from './transfer-event-store';
 
 export class InMemoryTransferEventStore implements TransferEventStore {
-  private storage = new Map<string, TransferEventInput>();
+  private storage = getInMemoryTransferEventsStorage();
 
   async findAll(): Promise<TransferEvent[]> {
     return Array.from(this.storage.values()) as TransferEvent[];

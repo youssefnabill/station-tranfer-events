@@ -1,0 +1,1 @@
+CREATE INDEX `transfer_events_station_id_status_idx` ON `transfer_events` (`station_id`,`status`);

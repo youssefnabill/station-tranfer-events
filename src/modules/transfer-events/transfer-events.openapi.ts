@@ -1,5 +1,6 @@
 import { extendZodWithOpenApi, type OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import { z } from 'zod';
+import { TRANSFER_EVENT_STATUS } from '../../shared/transfer-event-status';
 import { transferEventsBatchSchema } from './transfers.schema';
 import { apiErrorResponseSchema } from '../../openapi/schemas';
 
@@ -10,7 +11,7 @@ const transferEventSchema = z
     event_id: z.string().openapi({ example: 'evt_01HZXY' }),
     station_id: z.string().openapi({ example: 'station_42' }),
     amount: z.number().openapi({ example: 150.5 }),
-    status: z.string().openapi({ example: 'pending' }),
+    status: z.string().openapi({ example: TRANSFER_EVENT_STATUS.PENDING }),
     created_at: z.string().datetime().openapi({ example: '2024-01-01T00:00:00.000Z' }),
   })
   .openapi('TransferEvent');

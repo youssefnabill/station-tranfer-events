@@ -7,5 +7,6 @@ const deps = createAppDependencies();
 
 router.use(docsRoutes);
 router.use('/transfer-events', deps.transferEvents.router);
+router.use('/stations', deps.stations.router);
 
 export default router;

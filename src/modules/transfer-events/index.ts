@@ -16,4 +16,4 @@ export function createTransferEventsModule(deps: TransferEventsModuleDeps = {}) 
   return { router, store, service, controller };
 }
 
-export { parseStoreDriver } from './stores/transfer-event-store.factory';
+export { parseStoreDriver } from '../../config/store-driver';

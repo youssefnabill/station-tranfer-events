@@ -1,11 +1,12 @@
 import app from '../src/app';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
+import { TRANSFER_EVENT_STATUS } from '../src/shared/transfer-event-status';
 
 const baseEvent = {
   station_id: 's1',
   amount: 100,
-  status: 'approved',
+  status: TRANSFER_EVENT_STATUS.APPROVED,
   created_at: '2024-01-01T00:00:00.000Z',
 };
 
