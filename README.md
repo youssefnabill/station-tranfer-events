@@ -6,15 +6,28 @@ A modular TypeScript Express API with feature-module architecture, SQLite via Dr
 
 - [mise](https://mise.jdx.dev) installed on your system
 
-## Quick Start
+## Running
+
+### Local
 
 ```bash
-mise install     # installs bun via mise
-bun install      # installs npm dependencies
-bash scripts/run.sh  # starts the server (creates DB if needed)
+mise install     # installs bun via mise (first time only)
+bun install      # installs npm dependencies (first time only)
+
+make run         # or ./scripts/run.sh
+make test        # or bun run test
 ```
 
 The server starts on `http://localhost:3000` by default. Set `PORT` in your environment to change this.
+
+### Docker
+
+```bash
+docker compose up --build
+docker compose run --rm app test
+```
+
+SQLite data persists in the `sqlite-data` Docker volume across container restarts.
 
 ## Available Scripts
 
@@ -22,7 +35,7 @@ The server starts on `http://localhost:3000` by default. Set `PORT` in your envi
 |---|---|
 | `bun run dev` | Start with file watching (`bun --watch src/index.ts`) |
 | `bun run start` | Run production startup (`bash scripts/run.sh`) |
-| `bun run test` | Run tests (`vitest run`) |
+| `bun run test` | Run tests (`bun test --preload ./tests/setup.ts`) |
 | `bun run typecheck` | Type-check without emitting (`tsc --noEmit`) |
 | `bun run db:generate` | Generate Drizzle migration from schema changes |
 | `bun run db:migrate` | Apply pending Drizzle migrations |
@@ -54,8 +67,16 @@ tests/
 | Method | Path | Description |
 |---|---|---|
 | `POST` | `/api/transfer-events/transfers` | Batch-insert transfer events with idempotency |
+| `GET` | `/api/stations/:station_id/summary` | Station transfer summary |
 | `GET` | `/api/docs` | Swagger UI (interactive API docs) |
 | `GET` | `/api/openapi.json` | OpenAPI 3.0 specification (JSON) |
+
+## API Documentation
+
+OpenAPI 3.0 spec is generated from Zod schemas in each module's `*.openapi.ts` files and aggregated in `src/openapi/document.ts`.
+
+- **Swagger UI**: `GET /api/docs` (with the server running)
+- **OpenAPI JSON**: `GET /api/openapi.json`
 
 ## Architecture
 
