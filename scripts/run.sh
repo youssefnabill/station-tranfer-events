@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+"$(dirname "$0")/ensure-bun.sh"
+
 DB_DIR="./data"
 DB_FILE="$DB_DIR/station_transfer.db"
 

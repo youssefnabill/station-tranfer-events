@@ -4,6 +4,7 @@ run:
 	./scripts/run.sh
 
 test:
+	@./scripts/ensure-bun.sh
 	bun run test
 
 docker-up:

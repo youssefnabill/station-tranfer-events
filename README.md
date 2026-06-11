@@ -4,7 +4,9 @@ A modular TypeScript Express API with feature-module architecture, SQLite via Dr
 
 ## Prerequisites
 
-- [mise](https://mise.jdx.dev) installed on your system
+- [mise](https://mise.jdx.dev) installed on your system (or [bun](https://bun.sh) directly, or Docker)
+
+If you run `make run` or `make test` without bun installed, the scripts print install instructions for macOS, Ubuntu, and Windows.
 
 ## Running
 
