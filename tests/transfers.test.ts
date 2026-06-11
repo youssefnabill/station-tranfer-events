@@ -1,7 +1,9 @@
-import app from '../src/app';
+import { createApp } from '../src/app';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { TRANSFER_EVENT_STATUS } from '../src/shared/transfer-event-status';
+
+const app = createApp();
 
 const baseEvent = {
   station_id: 's1',
@@ -53,6 +55,52 @@ describe('POST /api/transfer-events/transfers', () => {
 
     expect(res.body.data.inserted).toBe(1);
     expect(res.body.data.duplicates).toBe(1);
+  });
+
+  it('normalizes status casing/whitespace before storing', async () => {
+    const res = await request(app)
+      .post('/api/transfer-events/transfers')
+      .send({ events: [{ ...baseEvent, event_id: 'status-norm-1', status: ' APPROVED ' }] })
+      .expect(200);
+
+    expect(res.body.data.inserted).toBe(1);
+
+    const summary = await request(app)
+      .get(`/api/stations/${baseEvent.station_id}/summary`)
+      .expect(200);
+
+    expect(summary.body.data.total_approved_amount).toBeGreaterThanOrEqual(baseEvent.amount);
+  });
+
+  it('accepts unknown statuses but excludes them from approved totals', async () => {
+    const stationId = 'status-unknown-station';
+    const res = await request(app)
+      .post('/api/transfer-events/transfers')
+      .send({
+        events: [{ ...baseEvent, station_id: stationId, event_id: 'status-unknown-1', status: 'CustomStatus' }],
+      })
+      .expect(200);
+
+    expect(res.body.data.inserted).toBe(1);
+
+    const summary = await request(app)
+      .get(`/api/stations/${stationId}/summary`)
+      .expect(200);
+
+    expect(summary.body.data.events_count).toBe(1);
+    expect(summary.body.data.total_approved_amount).toBe(0);
+  });
+
+  it('returns 400 when status is blank after trim', async () => {
+    const res = await request(app)
+      .post('/api/transfer-events/transfers')
+      .send({ events: [{ ...baseEvent, event_id: 'status-blank-1', status: '   ' }] })
+      .expect(400);
+
+    expect(res.body.success).toBe(false);
+    expect(res.body.errors.some((e: { path: (string | number)[] }) =>
+      e.path.join('.').includes('status'),
+    )).toBe(true);
   });
 
   it('returns 400 for missing events field', async () => {

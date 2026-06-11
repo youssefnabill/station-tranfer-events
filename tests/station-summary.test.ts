@@ -1,7 +1,9 @@
-import app from '../src/app';
+import { createApp } from '../src/app';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { TRANSFER_EVENT_STATUS } from '../src/shared/transfer-event-status';
+
+const app = createApp();
 
 const baseEvent = {
   amount: 100,

@@ -1,12 +1,13 @@
 import { Router } from 'express';
-import { createAppDependencies } from '../container';
+import type { AppDependencies } from '../container';
 import docsRoutes from './docs.routes';
 
-const router = Router();
-const deps = createAppDependencies();
+export function createRoutes(deps: AppDependencies): Router {
+  const router = Router();
 
-router.use(docsRoutes);
-router.use('/transfer-events', deps.transferEvents.router);
-router.use('/stations', deps.stations.router);
+  router.use(docsRoutes);
+  router.use('/transfer-events', deps.transferEvents.router);
+  router.use('/stations', deps.stations.router);
 
-export default router;
+  return router;
+}

@@ -1,7 +1,7 @@
 export interface InMemoryTransferEvent {
   event_id: string;
   station_id: string;
-  amount: number;
+  amount_cents: number;
   status: string;
   created_at: string;
 }

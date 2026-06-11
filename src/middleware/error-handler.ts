@@ -9,8 +9,6 @@ export function errorHandler(
   res: Response,
   _next: NextFunction,
 ): void {
-  console.error('[Error]', err.message);
-
   if (err instanceof ZodError) {
     sendError(res, 'Validation failed', 400, err.issues.map((issue) => ({
       path: issue.path as (string | number)[],
@@ -29,5 +27,6 @@ export function errorHandler(
     return;
   }
 
+  console.error('[Error]', err);
   sendError(res, 'Internal server error', 500);
 }

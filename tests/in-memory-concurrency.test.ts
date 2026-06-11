@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { getInMemoryTransferEventsStorage } from '../src/database/in-memory/transfer-events-storage';
 import { InMemoryStationSummaryStore } from '../src/modules/stations/stores/in-memory-station-summary.store';
 import { InMemoryTransferEventStore } from '../src/modules/transfer-events/stores/in-memory-transfer-event.store';

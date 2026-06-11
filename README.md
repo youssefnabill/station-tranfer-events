@@ -98,7 +98,8 @@ Shared infrastructure stays at the top level:
 - **`middleware/`**, **`utils/`**, **`database/`** — cross-cutting Express and persistence concerns
 - **`shared/types/`** — `ApiResponse`, `NotFoundError`, and other API-wide types
 - **`container.ts`** — composes feature modules via `createTransferEventsModule()` (and future modules)
-- **`routes/index.ts`** — mounts module routers only; no per-route dependency wiring
+- **`routes/index.ts`** — `createRoutes(deps)` mounts module routers only; no per-route dependency wiring
+- **`app.ts`** — `createApp(deps?)` builds an Express app from injected dependencies (defaults to `createAppDependencies()`), so tests can pass fake stores
 
 Request shape validation (required fields, positive integer IDs, trimming) lives at the HTTP boundary in Zod—not duplicated in services.
 
@@ -109,6 +110,8 @@ To add a new domain, create `src/modules/<name>/` with the same shape and regist
 The batch insert endpoint validates the **entire payload** at the HTTP boundary with Zod:
 
 - **Payload validation**: If the request body is missing `events`, has an empty array, exceeds 1000 items, or any event has invalid structure/types, the entire request is rejected with HTTP 400. No events are inserted.
+- **Status values**: any non-empty `status` string is accepted; input is trimmed and lowercased before storage (so `" APPROVED "` is stored as `approved`). Known statuses (`approved`, `pending`, `rejected`) exist as code constants only; the summary endpoint sums `total_approved_amount` over events whose normalized status is `approved`.
+- **Amounts**: `amount` is accepted and returned as a decimal number, but stored internally as integer cents to avoid floating-point drift when summing.
 - **Partial accept (duplicates only)**: When all events pass validation, duplicates are handled idempotently — existing `event_id`s are skipped and counted, new ones are inserted.
 - **Response shape**:
   ```json
@@ -140,7 +143,7 @@ The batch insert endpoint validates the **entire payload** at the HTTP boundary 
 - **Database**: SQLite via Drizzle ORM (`bun:sqlite` driver)
 - **Validation**: Zod 4.x
 - **Language**: TypeScript 5.x
-- **Testing**: vitest
+- **Testing**: bun test
 
 ## Storage
 

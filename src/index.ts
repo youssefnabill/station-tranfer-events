@@ -1,7 +1,9 @@
-import app from './app';
+import { createApp } from './app';
 import { env } from './config/env';
 import { closeDatabase } from './database/connection';
 import { parseStoreDriver } from './modules/transfer-events';
+
+const app = createApp();
 
 const server = app.listen(env.port, () => {
   console.log(`Server running on http://localhost:${env.port}`);
