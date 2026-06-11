@@ -10,7 +10,9 @@ export const transferEventInputSchema = z.object({
     .trim()
     .toLowerCase()
     .pipe(z.string().min(1, { message: 'status is required' })),
-  created_at: z.string().datetime({ message: 'created_at must be a valid ISO8601 datetime' }),
+  created_at: z
+    .string()
+    .datetime({ offset: true, message: 'created_at must be a valid ISO8601 datetime' }),
 });
 
 export const transferEventsBatchSchema = z.object({

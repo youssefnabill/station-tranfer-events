@@ -62,7 +62,11 @@ src/
 └── index.ts             Server entry point
 
 tests/
-└── setup.ts
+├── setup.ts                      Test bootstrap (in-memory SQLite)
+├── transfers.test.ts             Batch insert, idempotency, validation
+├── station-summary.test.ts       Summary correctness, out-of-order arrival
+├── sqlite-concurrency.test.ts    Concurrent POSTs over HTTP (sqlite driver)
+└── in-memory-concurrency.test.ts Concurrent inserts (memory driver)
 ```
 
 ## API Endpoints
@@ -179,7 +183,7 @@ Shared infrastructure stays at the top level:
 - **`routes/index.ts`** — `createRoutes(deps)` mounts module routers only; no per-route dependency wiring
 - **`app.ts`** — `createApp(deps?)` builds an Express app from injected dependencies (defaults to `createAppDependencies()`), so tests can pass fake stores
 
-Request shape validation (required fields, positive integer IDs, trimming) lives at the HTTP boundary in Zod—not duplicated in services.
+Request shape validation (required fields, non-negative amounts, ISO8601 timestamps, trimming) lives at the HTTP boundary in Zod—not duplicated in services.
 
 To add a new domain, create `src/modules/<name>/` with the same shape and register it in `container.ts` and `routes/index.ts`.
 
@@ -190,6 +194,7 @@ The batch insert endpoint validates the **entire payload** at the HTTP boundary 
 - **Payload validation**: If the request body is missing `events`, has an empty array, exceeds 1000 items, or any event has invalid structure/types, the entire request is rejected with HTTP 400. No events are inserted.
 - **Status values**: any non-empty `status` string is accepted; input is trimmed and lowercased before storage (so `" APPROVED "` is stored as `approved`). Known statuses (`approved`, `pending`, `rejected`) exist as code constants only; the summary endpoint sums `total_approved_amount` over events whose normalized status is `approved`.
 - **Amounts**: `amount` is accepted and returned as a decimal number, but stored internally as integer cents to avoid floating-point drift when summing.
+- **Timestamps**: `created_at` must be a full ISO8601 datetime with an explicit timezone — `Z` or an offset like `+02:00` both work. Date-only or zone-less values are rejected to avoid ambiguity about which timezone the external system meant.
 - **Partial accept (duplicates only)**: When all events pass validation, duplicates are handled idempotently — existing `event_id`s are skipped and counted, new ones are inserted.
 - **Response shape**:
   ```json

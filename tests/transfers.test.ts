@@ -183,6 +183,28 @@ describe('POST /api/transfers', () => {
     )).toBe(true);
   });
 
+  it('accepts ISO8601 created_at with a timezone offset', async () => {
+    const res = await request(app)
+      .post('/api/transfers')
+      .send({
+        events: [{ ...baseEvent, event_id: 'tz-offset-1', created_at: '2026-02-19T10:00:00+02:00' }],
+      })
+      .expect(200);
+
+    expect(res.body.data.inserted).toBe(1);
+  });
+
+  it('returns 400 when created_at lacks a timezone', async () => {
+    const res = await request(app)
+      .post('/api/transfers')
+      .send({
+        events: [{ ...baseEvent, event_id: 'tz-missing-1', created_at: '2026-02-19T10:00:00' }],
+      })
+      .expect(400);
+
+    expect(res.body.success).toBe(false);
+  });
+
   it('returns 400 when created_at is not ISO8601', async () => {
     const res = await request(app)
       .post('/api/transfers')
