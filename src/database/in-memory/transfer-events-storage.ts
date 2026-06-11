@@ -7,6 +7,18 @@ export interface InMemoryTransferEvent {
 }
 
 let storage: Map<string, InMemoryTransferEvent> | null = null;
+let lock = Promise.resolve();
+
+export async function withInMemoryStorageLock<T>(
+  fn: () => T | Promise<T>,
+): Promise<T> {
+  const run = lock.then(() => fn());
+  lock = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
 
 export function getInMemoryTransferEventsStorage(): Map<string, InMemoryTransferEvent> {
   if (!storage) {

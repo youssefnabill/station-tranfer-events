@@ -2,7 +2,7 @@
 set -euo pipefail
 
 DB_DIR="./data"
-DB_FILE="$DB_DIR/station_transfare.db"
+DB_FILE="$DB_DIR/station_transfer.db"
 
 if [ ! -f "$DB_FILE" ]; then
   echo "Database not found. Initializing..."

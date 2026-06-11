@@ -1,4 +1,4 @@
-# Station Transfare Events API
+# Station Transfer Events API
 
 A modular TypeScript Express API with feature-module architecture, SQLite via Drizzle ORM, and tooling managed through mise.
 
@@ -106,7 +106,11 @@ The batch insert endpoint validates the **entire payload** at the HTTP boundary 
   are also detected (first wins).
 - **Concurrency safety**: SQLite's `INSERT OR IGNORE` semantics via
   Drizzle's `onConflictDoNothing()`. SQLite serializes write operations,
-  preventing double-inserts from concurrent requests.
+  preventing double-inserts from concurrent requests. For
+  `STORE_DRIVER=memory`, writes are serialized via a module-level async
+  mutex on the shared in-memory `Map`, providing the same at-most-once
+  `event_id` guarantee. Summary reads are not locked; they may be briefly
+  stale but never double-count the same event.
 
 ## Tech Stack
 
@@ -137,6 +141,6 @@ Note: tests set `DB_PATH=:memory:` which still uses the **sqlite** driver with a
 
 Table definitions live in `src/database/tables/` and are composed in `src/database/schema.ts`. Migrations live in `drizzle/` and are applied programmatically on startup via `src/database/migrate.ts`.
 
-To reset the database, delete `./data/station_transfare.db` and restart the server.
+To reset the database, delete `./data/station_transfer.db` and restart the server.
 
 After changing the schema, run `bun run db:generate` to create a new migration, then restart the server to apply it.

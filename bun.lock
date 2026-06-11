@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "station-transfare-events",
+      "name": "station-transfer-events",
       "dependencies": {
         "@asteasolutions/zod-to-openapi": "^8.5.0",
         "drizzle-orm": "^0.45.2",

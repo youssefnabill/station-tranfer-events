@@ -14,7 +14,7 @@ export function createOpenApiDocument() {
   return generator.generateDocument({
     openapi: '3.0.3',
     info: {
-      title: 'Station Transfare Events API',
+      title: 'Station Transfer Events API',
       version: '1.0.0',
       description: 'HTTP API for managing transfer events.',
     },
