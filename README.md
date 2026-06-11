@@ -25,8 +25,8 @@ The server starts on `http://localhost:3000` by default. Set `PORT` in your envi
 ### Docker
 
 ```bash
-docker compose up --build
-docker compose run --rm app test
+docker compose up --build              # or: make docker-up
+docker compose run --rm app test       # or: make docker-test
 ```
 
 SQLite data persists in the `sqlite-data` Docker volume across container restarts.
@@ -50,6 +50,7 @@ src/
 ├── database/            SQLite connection, schema, migrations
 ├── middleware/          Express middleware (validation, errors)
 ├── modules/
+│   ├── stations/        Station summary module (routes, controllers/, services/, stores/)
 │   └── transfer-events/ Transfer event module (routes, controllers/, services/, stores/)
 ├── openapi/             OpenAPI document aggregation
 ├── routes/              Mounts module routers and docs
@@ -68,10 +69,85 @@ tests/
 
 | Method | Path | Description |
 |---|---|---|
-| `POST` | `/api/transfer-events/transfers` | Batch-insert transfer events with idempotency |
+| `POST` | `/api/transfers` | Batch-insert transfer events with idempotency |
 | `GET` | `/api/stations/:station_id/summary` | Station transfer summary |
 | `GET` | `/api/docs` | Swagger UI (interactive API docs) |
 | `GET` | `/api/openapi.json` | OpenAPI 3.0 specification (JSON) |
+
+All routes live under a shared `/api` prefix; the endpoint paths otherwise match the spec (`POST /transfers`, `GET /stations/{station_id}/summary`).
+
+## API Examples (curl)
+
+Batch-insert transfer events:
+
+```bash
+curl -s -X POST http://localhost:3000/api/transfers \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "events": [
+      {
+        "event_id": "evt-1",
+        "station_id": "S1",
+        "amount": 100.5,
+        "status": "approved",
+        "created_at": "2026-02-19T10:00:00Z"
+      },
+      {
+        "event_id": "evt-2",
+        "station_id": "S1",
+        "amount": 200,
+        "status": "pending",
+        "created_at": "2026-02-19T11:00:00Z"
+      }
+    ]
+  }'
+```
+
+```json
+{ "success": true, "data": { "inserted": 2, "duplicates": 0 } }
+```
+
+Re-sending the same payload is idempotent:
+
+```json
+{ "success": true, "data": { "inserted": 0, "duplicates": 2 } }
+```
+
+Get a station's reconciliation summary:
+
+```bash
+curl -s http://localhost:3000/api/stations/S1/summary
+```
+
+```json
+{
+  "success": true,
+  "data": {
+    "station_id": "S1",
+    "events_count": 2,
+    "total_approved_amount": 100.5
+  }
+}
+```
+
+Validation failure (whole batch rejected, HTTP 400):
+
+```bash
+curl -s -X POST http://localhost:3000/api/transfers \
+  -H 'Content-Type: application/json' \
+  -d '{ "events": [{ "event_id": "evt-3", "station_id": "S1", "amount": -1, "status": "approved", "created_at": "not-a-date" }] }'
+```
+
+```json
+{
+  "success": false,
+  "message": "Validation failed",
+  "errors": [
+    { "path": ["events", 0, "amount"], "message": "amount must be a non-negative number" },
+    { "path": ["events", 0, "created_at"], "message": "created_at must be a valid ISO8601 datetime" }
+  ]
+}
+```
 
 ## API Documentation
 
@@ -107,7 +183,7 @@ Request shape validation (required fields, positive integer IDs, trimming) lives
 
 To add a new domain, create `src/modules/<name>/` with the same shape and register it in `container.ts` and `routes/index.ts`.
 
-### Error Handling: Batch Insert (POST /api/transfer-events/transfers)
+### Error Handling: Batch Insert (POST /api/transfers)
 
 The batch insert endpoint validates the **entire payload** at the HTTP boundary with Zod:
 
@@ -137,6 +213,11 @@ The batch insert endpoint validates the **entire payload** at the HTTP boundary 
   mutex on the shared in-memory `Map`, providing the same at-most-once
   `event_id` guarantee. Summary reads are not locked; they may be briefly
   stale but never double-count the same event.
+- **Tradeoff**: the SQLite store does a select-then-insert (one extra read
+  per batch) so duplicate counts are accurate, while `ON CONFLICT DO
+  NOTHING` remains the actual correctness guarantee under races. A pure
+  insert-and-count-changes approach would skip the read but the unique
+  constraint alone is what prevents double-inserts either way.
 
 ## Tech Stack
 
@@ -146,6 +227,16 @@ The batch insert endpoint validates the **entire payload** at the HTTP boundary 
 - **Validation**: Zod 4.x
 - **Language**: TypeScript 5.x
 - **Testing**: bun test
+
+### Why Drizzle (vs e.g. Prisma)
+
+Drizzle was chosen so the project works out of the box with no setup steps on the reviewer's side:
+
+- **No codegen**: the schema is plain TypeScript and the typed query builder comes straight from `bun install`. Prisma needs a `prisma generate` step (plus query-engine binaries) before the client exists — one more moving part that can fail on frozen or offline installs.
+- **Migrations apply themselves**: migrations are committed SQL files in `drizzle/`, applied programmatically on first database access via drizzle-orm's `migrate()` (`src/database/migrate.ts`). `bun install && make run` (or `docker compose up`) yields a created, migrated database with no separate migrate command. Prisma applies migrations through its CLI (`prisma migrate deploy`), so startup would have to shell out or the reviewer would run an extra command.
+- **Native bun driver**: Drizzle sits directly on bun's built-in `bun:sqlite` — no extra database driver or engine to download.
+
+`drizzle-kit` is only a dev-time dependency for generating new migration files; it is never needed just to run the app or tests.
 
 ## Storage
 

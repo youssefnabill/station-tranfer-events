@@ -15,7 +15,7 @@ async function insertEvents(
   events: Array<{ event_id: string; station_id: string; amount?: number; status?: string }>,
 ) {
   await request(app)
-    .post('/api/transfer-events/transfers')
+    .post('/api/transfers')
     .send({
       events: events.map(e => ({
         ...baseEvent,
@@ -82,6 +82,46 @@ describe('GET /api/stations/:station_id/summary', () => {
       events_count: 2,
       total_approved_amount: 150,
     });
+  });
+
+  it('produces the same totals when events arrive out of created_at order', async () => {
+    await insertEvents([
+      { event_id: 'ooo-1', station_id: 'S-ooo', amount: 30 },
+    ]);
+    await request(app)
+      .post('/api/transfers')
+      .send({
+        events: [
+          { ...baseEvent, event_id: 'ooo-2', station_id: 'S-ooo', amount: 20, created_at: '2023-06-01T00:00:00.000Z' },
+          { ...baseEvent, event_id: 'ooo-3', station_id: 'S-ooo', amount: 10, created_at: '2025-01-01T00:00:00.000Z' },
+        ],
+      })
+      .expect(200);
+
+    const res = await request(app).get('/api/stations/S-ooo/summary').expect(200);
+
+    expect(res.body.data).toEqual({
+      station_id: 'S-ooo',
+      events_count: 3,
+      total_approved_amount: 60,
+    });
+  });
+
+  it('does not change totals when a duplicate event is re-posted', async () => {
+    const event = { ...baseEvent, event_id: 'dupe-total-1', station_id: 'S-dupe-total', amount: 42.5 };
+
+    await request(app).post('/api/transfers').send({ events: [event] }).expect(200);
+    const before = await request(app).get('/api/stations/S-dupe-total/summary').expect(200);
+
+    const dupe = await request(app)
+      .post('/api/transfers')
+      .send({ events: [{ ...event, amount: 999 }] })
+      .expect(200);
+    expect(dupe.body.data).toEqual({ inserted: 0, duplicates: 1 });
+
+    const after = await request(app).get('/api/stations/S-dupe-total/summary').expect(200);
+    expect(after.body.data).toEqual(before.body.data);
+    expect(after.body.data.total_approved_amount).toBe(42.5);
   });
 
   it('returns 400 when station_id is empty after trim', async () => {

@@ -12,10 +12,10 @@ const baseEvent = {
   created_at: '2024-01-01T00:00:00.000Z',
 };
 
-describe('POST /api/transfer-events/transfers', () => {
+describe('POST /api/transfers', () => {
   it('inserts new events and returns 200 with counts', async () => {
     const res = await request(app)
-      .post('/api/transfer-events/transfers')
+      .post('/api/transfers')
       .send({ events: [{ ...baseEvent, event_id: 'happy-1' }] })
       .expect(200);
 
@@ -28,11 +28,11 @@ describe('POST /api/transfer-events/transfers', () => {
     const id = 'cross-dupe-1';
 
     await request(app)
-      .post('/api/transfer-events/transfers')
+      .post('/api/transfers')
       .send({ events: [{ ...baseEvent, event_id: id }] });
 
     const res = await request(app)
-      .post('/api/transfer-events/transfers')
+      .post('/api/transfers')
       .send({ events: [{ ...baseEvent, event_id: id }] })
       .expect(200);
 
@@ -44,7 +44,7 @@ describe('POST /api/transfer-events/transfers', () => {
     const id = 'intra-dupe-1';
 
     const res = await request(app)
-      .post('/api/transfer-events/transfers')
+      .post('/api/transfers')
       .send({
         events: [
           { ...baseEvent, event_id: id },
@@ -59,7 +59,7 @@ describe('POST /api/transfer-events/transfers', () => {
 
   it('normalizes status casing/whitespace before storing', async () => {
     const res = await request(app)
-      .post('/api/transfer-events/transfers')
+      .post('/api/transfers')
       .send({ events: [{ ...baseEvent, event_id: 'status-norm-1', status: ' APPROVED ' }] })
       .expect(200);
 
@@ -75,7 +75,7 @@ describe('POST /api/transfer-events/transfers', () => {
   it('accepts unknown statuses but excludes them from approved totals', async () => {
     const stationId = 'status-unknown-station';
     const res = await request(app)
-      .post('/api/transfer-events/transfers')
+      .post('/api/transfers')
       .send({
         events: [{ ...baseEvent, station_id: stationId, event_id: 'status-unknown-1', status: 'CustomStatus' }],
       })
@@ -93,7 +93,7 @@ describe('POST /api/transfer-events/transfers', () => {
 
   it('returns 400 when status is blank after trim', async () => {
     const res = await request(app)
-      .post('/api/transfer-events/transfers')
+      .post('/api/transfers')
       .send({ events: [{ ...baseEvent, event_id: 'status-blank-1', status: '   ' }] })
       .expect(400);
 
@@ -105,7 +105,7 @@ describe('POST /api/transfer-events/transfers', () => {
 
   it('returns 400 for missing events field', async () => {
     const res = await request(app)
-      .post('/api/transfer-events/transfers')
+      .post('/api/transfers')
       .send({})
       .expect(400);
 
@@ -114,7 +114,7 @@ describe('POST /api/transfer-events/transfers', () => {
 
   it('returns 400 for empty events array', async () => {
     const res = await request(app)
-      .post('/api/transfer-events/transfers')
+      .post('/api/transfers')
       .send({ events: [] })
       .expect(400);
 
@@ -128,7 +128,7 @@ describe('POST /api/transfer-events/transfers', () => {
     }));
 
     const res = await request(app)
-      .post('/api/transfer-events/transfers')
+      .post('/api/transfers')
       .send({ events })
       .expect(400);
 
@@ -137,7 +137,7 @@ describe('POST /api/transfer-events/transfers', () => {
 
   it('returns 400 when batch contains invalid events — nothing inserted', async () => {
     const res = await request(app)
-      .post('/api/transfer-events/transfers')
+      .post('/api/transfers')
       .send({
         events: [
           { ...baseEvent, event_id: 'partial-ok' },
@@ -157,11 +157,11 @@ describe('POST /api/transfer-events/transfers', () => {
     const id = 'all-dupe-1';
 
     await request(app)
-      .post('/api/transfer-events/transfers')
+      .post('/api/transfers')
       .send({ events: [{ ...baseEvent, event_id: id }] });
 
     const res = await request(app)
-      .post('/api/transfer-events/transfers')
+      .post('/api/transfers')
       .send({ events: [{ ...baseEvent, event_id: id }] })
       .expect(200);
 
@@ -171,7 +171,7 @@ describe('POST /api/transfer-events/transfers', () => {
 
   it('returns 400 when amount is negative', async () => {
     const res = await request(app)
-      .post('/api/transfer-events/transfers')
+      .post('/api/transfers')
       .send({
         events: [{ ...baseEvent, event_id: 'neg-amount', amount: -1 }],
       })
@@ -185,7 +185,7 @@ describe('POST /api/transfer-events/transfers', () => {
 
   it('returns 400 when created_at is not ISO8601', async () => {
     const res = await request(app)
-      .post('/api/transfer-events/transfers')
+      .post('/api/transfers')
       .send({
         events: [{ ...baseEvent, event_id: 'bad-date', created_at: 'yesterday' }],
       })
@@ -199,7 +199,7 @@ describe('POST /api/transfer-events/transfers', () => {
 
   it('returns 400 when required fields are missing', async () => {
     const res = await request(app)
-      .post('/api/transfer-events/transfers')
+      .post('/api/transfers')
       .send({
         events: [{ amount: 100, created_at: '2024-01-01T00:00:00.000Z' }],
       })
@@ -211,7 +211,7 @@ describe('POST /api/transfer-events/transfers', () => {
 
   it('returns 400 when all events are invalid', async () => {
     const res = await request(app)
-      .post('/api/transfer-events/transfers')
+      .post('/api/transfers')
       .send({
         events: [
           { event_id: '', station_id: '', amount: -1, status: '', created_at: 'bad' },

@@ -4,6 +4,7 @@ data/
 *.db
 *.sqlite
 .env
+.DS_Store
 
 # AI coding assistants
 .cursor/

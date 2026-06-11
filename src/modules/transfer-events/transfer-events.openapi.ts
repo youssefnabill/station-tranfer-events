@@ -8,7 +8,7 @@ extendZodWithOpenApi(z);
 export function registerTransferEventsPaths(registry: OpenAPIRegistry): void {
   registry.registerPath({
     method: 'post',
-    path: '/api/transfer-events/transfers',
+    path: '/api/transfers',
     summary: 'Batch insert transfer events',
     description: 'Accepts an array of transfer events. Idempotent by event_id. Returns inserted and duplicate counts.',
     tags: ['Transfer Events'],
