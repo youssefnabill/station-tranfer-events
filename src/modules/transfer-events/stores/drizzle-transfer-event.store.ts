@@ -1,3 +1,4 @@
+import type { Changes } from 'bun:sqlite';
 import { desc, inArray } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { transferEvents } from '../../../database/schema';
@@ -21,7 +22,6 @@ export class DrizzleTransferEventStore implements TransferEventStore {
       }
     }
     const uniqueEvents = Array.from(seen.values());
-    const intraDuplicates = events.length - uniqueEvents.length;
 
     // Step 2: Query which event_ids already exist in the DB
     const allEventIds = uniqueEvents.map(e => e.event_id);
@@ -32,19 +32,20 @@ export class DrizzleTransferEventStore implements TransferEventStore {
       .all();
     const existingIds = new Set(existing.map(r => r.id));
     const newEvents = uniqueEvents.filter(e => !existingIds.has(e.event_id));
-    const interDuplicates = uniqueEvents.length - newEvents.length;
 
     // Step 3: Insert only new events (ON CONFLICT DO NOTHING handles race safety)
+    let inserted = 0;
     if (newEvents.length > 0) {
-      this.db.insert(transferEvents)
+      const result = this.db.insert(transferEvents)
         .values(newEvents)
         .onConflictDoNothing()
-        .run();
+        .run() as unknown as Changes;
+      inserted = result.changes;
     }
 
     return {
-      inserted: newEvents.length,
-      duplicates: intraDuplicates + interDuplicates,
+      inserted,
+      duplicates: events.length - inserted,
     };
   }
 }
