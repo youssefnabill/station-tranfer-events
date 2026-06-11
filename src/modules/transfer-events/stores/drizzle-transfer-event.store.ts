@@ -1,17 +1,13 @@
 import type { Changes } from 'bun:sqlite';
-import { desc, inArray } from 'drizzle-orm';
+import { inArray } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { transferEvents } from '../../../database/schema';
-import type { CreateTransfersResult, TransferEvent } from '../transfer-events.types';
+import type { CreateTransfersResult } from '../transfer-events.types';
 import type { TransferEventInput } from '../transfers.schema';
 import type { TransferEventStore } from './transfer-event-store';
 
 export class DrizzleTransferEventStore implements TransferEventStore {
   constructor(private readonly db: BunSQLiteDatabase) {}
-
-  async findAll(): Promise<TransferEvent[]> {
-    return this.db.select().from(transferEvents).orderBy(desc(transferEvents.created_at)).all();
-  }
 
   async createTransfers(events: TransferEventInput[]): Promise<CreateTransfersResult> {
     // Step 1: Deduplicate intra-request (first wins for same event_id)

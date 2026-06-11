@@ -53,7 +53,6 @@ tests/
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/transfer-events` | Returns all transfer events |
 | `POST` | `/api/transfer-events/transfers` | Batch-insert transfer events with idempotency |
 | `GET` | `/api/docs` | Swagger UI (interactive API docs) |
 | `GET` | `/api/openapi.json` | OpenAPI 3.0 specification (JSON) |

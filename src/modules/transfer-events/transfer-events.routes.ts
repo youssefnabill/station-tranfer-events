@@ -8,7 +8,6 @@ export function createTransferEventsRouter(
 ): Router {
 	const router = Router();
 
-	router.get("/", controller.getAll);
 	router.post(
 		"/transfers",
 		validate({ body: transferEventsBatchSchema }),
